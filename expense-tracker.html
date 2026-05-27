@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Expense Tracker — Varsha</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f0f4ff;
+      color: #1a1a1a;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container { max-width: 560px; margin: 0 auto; }
+
+    h1 { font-size: 22px; font-weight: 500; color: #1a1a1a; margin-bottom: 0.25rem; }
+    .subtitle { font-size: 13px; color: #666; margin-bottom: 1.5rem; }
+
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+    .summary-card { border-radius: 12px; padding: 0.85rem 1rem; }
+    .card-balance { background: linear-gradient(135deg, #7F77DD, #534AB7); }
+    .card-income  { background: linear-gradient(135deg, #1D9E75, #0F6E56); }
+    .card-expense { background: linear-gradient(135deg, #D85A30, #993C1D); }
+    .summary-card .label  { font-size: 11px; color: rgba(255,255,255,0.75); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+    .summary-card .amount { font-size: 20px; font-weight: 500; color: #fff; }
+
+    .section-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
+    .section-label { font-size: 15px; font-weight: 500; color: #1a1a1a; }
+    #tx-count { font-size: 12px; color: #888; }
+
+    .filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1rem; }
+    .filter-btn { font-size: 12px; padding: 4px 12px; border-radius: 999px; border: 1.5px solid #ddd; background: #fff; color: #666; cursor: pointer; transition: all 0.15s; }
+    .filter-btn.active { background: #7F77DD; color: #fff; border-color: #7F77DD; }
+
+    .tx-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 1.5rem; min-height: 60px; }
+
+    .tx-item-income  { background: linear-gradient(135deg, #d4f5e9, #b2ecd6); border: 1.5px solid #1D9E75; border-radius: 12px; padding: 0.75rem 1rem; display: flex; align-items: center; gap: 10px; }
+    .tx-item-expense { background: linear-gradient(135deg, #fde8df, #fbc9b4); border: 1.5px solid #D85A30; border-radius: 12px; padding: 0.75rem 1rem; display: flex; align-items: center; gap: 10px; }
+
+    .tx-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; background: rgba(255,255,255,0.6); }
+    .tx-info { flex: 1; min-width: 0; }
+    .tx-name { font-size: 14px; font-weight: 500; color: #1a1a1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tx-meta { font-size: 12px; color: #555; margin-top: 2px; }
+    .tx-amount { font-size: 15px; font-weight: 500; flex-shrink: 0; }
+    .tx-delete { background: rgba(255,255,255,0.5); border: none; cursor: pointer; color: #888; font-size: 17px; padding: 5px; border-radius: 6px; flex-shrink: 0; transition: all 0.15s; }
+    .tx-delete:hover { background: rgba(255,255,255,0.9); color: #993C1D; }
+
+    .empty-state { text-align: center; color: #aaa; font-size: 13px; padding: 2.5rem 0; border: 1.5px dashed #ddd; border-radius: 12px; background: #fff; }
+    .empty-state i { font-size: 26px; display: block; margin-bottom: 8px; }
+
+    .add-form { background: #fff; border: 1.5px solid #e0e0f0; border-radius: 14px; padding: 1.25rem; display: flex; flex-direction: column; gap: 10px; }
+    .form-title { font-size: 15px; font-weight: 500; color: #1a1a1a; }
+
+    .type-toggle { display: flex; border-radius: 10px; border: 1.5px solid #e0e0e0; overflow: hidden; background: #f7f7f7; }
+    .type-btn { flex: 1; padding: 8px; font-size: 13px; border: none; background: transparent; cursor: pointer; color: #888; display: flex; align-items: center; justify-content: center; gap: 5px; transition: all 0.15s; }
+    .type-btn.active-income  { background: #1D9E75; color: #fff; font-weight: 500; }
+    .type-btn.active-expense { background: #D85A30; color: #fff; font-weight: 500; }
+
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group label { font-size: 12px; color: #666; font-weight: 500; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    input, select { font-size: 13px; padding: 8px 10px; border-radius: 8px; border: 1.5px solid #e0e0e0; background: #fafafa; color: #1a1a1a; width: 100%; outline: none; transition: border-color 0.15s; }
+    input:focus, select:focus { border-color: #7F77DD; background: #fff; }
+
+    .submit-btn { background: linear-gradient(135deg, #7F77DD, #534AB7); color: #fff; border: none; border-radius: 10px; padding: 10px; font-size: 14px; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: opacity 0.15s; }
+    .submit-btn:hover { opacity: 0.88; }
+
+    .footer { text-align: center; font-size: 12px; color: #aaa; margin-top: 2rem; }
+
+    @media (max-width: 400px) {
+      .summary-grid { grid-template-columns: 1fr; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <h1>💰 Expense Tracker</h1>
+  <p class="subtitle">Track your income and expenses in one place</p>
+
+  <div class="summary-grid">
+    <div class="summary-card card-balance">
+      <div class="label">Balance</div>
+      <div class="amount" id="balance">₹0</div>
+    </div>
+    <div class="summary-card card-income">
+      <div class="label">Income</div>
+      <div class="amount" id="total-income">₹0</div>
+    </div>
+    <div class="summary-card card-expense">
+      <div class="label">Expenses</div>
+      <div class="amount" id="total-expense">₹0</div>
+    </div>
+  </div>
+
+  <div class="section-row">
+    <span class="section-label">Transactions</span>
+    <span id="tx-count">0 entries</span>
+  </div>
+
+  <div class="filter-row">
+    <button class="filter-btn active" data-filter="all">All</button>
+    <button class="filter-btn" data-filter="income">Income</button>
+    <button class="filter-btn" data-filter="expense">Expense</button>
+    <button class="filter-btn" data-filter="food">🍔 Food</button>
+    <button class="filter-btn" data-filter="transport">🚌 Transport</button>
+    <button class="filter-btn" data-filter="shopping">🛍️ Shopping</button>
+    <button class="filter-btn" data-filter="salary">💼 Salary</button>
+    <button class="filter-btn" data-filter="other">Other</button>
+  </div>
+
+  <div class="tx-list" id="tx-list">
+    <div class="empty-state">
+      <i class="ti ti-receipt-off"></i>
+      No transactions yet. Add one below!
+    </div>
+  </div>
+
+  <div class="add-form">
+    <p class="form-title">Add transaction</p>
+    <div class="type-toggle">
+      <button class="type-btn active-income" id="btn-income" onclick="setType('income')">
+        <i class="ti ti-arrow-down-circle"></i> Income
+      </button>
+      <button class="type-btn" id="btn-expense" onclick="setType('expense')">
+        <i class="ti ti-arrow-up-circle"></i> Expense
+      </button>
+    </div>
+    <div class="form-group">
+      <label for="desc">Description</label>
+      <input type="text" id="desc" placeholder="e.g. Lunch, Salary, Bus fare..." />
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="amount">Amount (₹)</label>
+        <input type="number" id="amount" placeholder="0" min="1" />
+      </div>
+      <div class="form-group">
+        <label for="category">Category</label>
+        <select id="category">
+          <option value="food">🍔 Food</option>
+          <option value="transport">🚌 Transport</option>
+          <option value="shopping">🛍️ Shopping</option>
+          <option value="salary">💼 Salary</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+    </div>
+    <button class="submit-btn" onclick="addTransaction()">
+      <i class="ti ti-plus"></i> Add transaction
+    </button>
+  </div>
+
+  <p class="footer">Built with HTML, CSS & JavaScript · Varsha's Portfolio Project</p>
+
+</div>
+
+<script>
+   const STORAGE_KEY = 'expense_tracker';
+  const categoryIcons = { food:'🍔', transport:'🚌', shopping:'🛍️', salary:'💼', other:'💡' };
+
+  let saved = localStorage.getItem(STORAGE_KEY);
+  let transactions = saved ? JSON.parse(saved) : [];
+  let currentType   = 'income';
+  let currentFilter = 'all';
+  function saveToStorage() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+  }
+  let nextId = 1;
+
+  function setType(type) {
+    currentType = type;
+    document.getElementById('btn-income').className  = 'type-btn' + (type === 'income'  ? ' active-income'  : '');
+    document.getElementById('btn-expense').className = 'type-btn' + (type === 'expense' ? ' active-expense' : '');
+    document.getElementById('category').value = type === 'income' ? 'salary' : 'food';
+  }
+
+  function addTransaction() {
+    const desc     = document.getElementById('desc').value.trim();
+    const amount   = parseFloat(document.getElementById('amount').value);
+    const category = document.getElementById('category').value;
+
+    if (!desc)              { document.getElementById('desc').focus();   return; }
+    if (!amount || amount <= 0) { document.getElementById('amount').focus(); return; }
+
+    const date = new Date().toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
+    transactions.unshift({ id: nextId++, type: currentType, desc, amount, category, date });
+    document.getElementById('desc').value   = '';
+    document.getElementById('amount').value = '';
+    render();
+    saveToStorage();
+
+  }
+
+  function deleteTransaction(id) {
+    transactions = transactions.filter(t => t.id !== id);
+    render();
+    saveToStorage();
+  }
+
+  function setFilter(f) {
+    currentFilter = f;
+    document.querySelectorAll('.filter-btn').forEach(b =>
+      b.classList.toggle('active', b.dataset.filter === f)
+    );
+    render();
+  }
+
+  function fmt(n) {
+    return '₹' + Math.round(n).toLocaleString('en-IN');
+  }
+
+  function render() {
+    const income  = transactions.filter(t => t.type === 'income') .reduce((s,t) => s + t.amount, 0);
+    const expense = transactions.filter(t => t.type === 'expense').reduce((s,t) => s + t.amount, 0);
+
+    document.getElementById('total-income').textContent  = fmt(income);
+    document.getElementById('total-expense').textContent = fmt(expense);
+    document.getElementById('balance').textContent       = fmt(income - expense);
+
+    let filtered = transactions;
+    if      (currentFilter === 'income')  filtered = transactions.filter(t => t.type === 'income');
+    else if (currentFilter === 'expense') filtered = transactions.filter(t => t.type === 'expense');
+    else if (currentFilter !== 'all')     filtered = transactions.filter(t => t.category === currentFilter);
+
+    document.getElementById('tx-count').textContent =
+      filtered.length + ' ' + (filtered.length === 1 ? 'entry' : 'entries');
+
+    const list = document.getElementById('tx-list');
+    if (filtered.length === 0) {
+      list.innerHTML = `<div class="empty-state"><i class="ti ti-receipt-off"></i>No transactions found.</div>`;
+      return;
+    }
+
+    list.innerHTML = filtered.map(t => `
+      <div class="${t.type === 'income' ? 'tx-item-income' : 'tx-item-expense'}">
+        <div class="tx-icon">${categoryIcons[t.category]}</div>
+        <div class="tx-info">
+          <div class="tx-name">${t.desc}</div>
+          <div class="tx-meta">${t.category.charAt(0).toUpperCase() + t.category.slice(1)} · ${t.date}</div>
+        </div>
+        <div class="tx-amount" style="color:${t.type === 'income' ? '#0F6E56' : '#993C1D'}">
+          ${t.type === 'income' ? '+' : '-'}${fmt(t.amount)}
+        </div>
+        <button class="tx-delete" onclick="deleteTransaction(${t.id})" title="Delete">
+          <i class="ti ti-trash"></i>
+        </button>
+      </div>
+    `).join('');
+  }
+
+  document.querySelectorAll('.filter-btn').forEach(b =>
+    b.addEventListener('click', () => setFilter(b.dataset.filter))
+  );
+  document.getElementById('desc').addEventListener('keydown',   e => { if (e.key === 'Enter') addTransaction();  });
+  document.getElementById('amount').addEventListener('keydown', e => { if (e.key === 'Enter') addTransaction(); });
+
+  render();
+  
+</script>
+</body>
+</html>
